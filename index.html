@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snake Bite 🐍</title>
+<title>Snake Bite 🐍 | MADE BY CODER ROHIT</title>
 <style>
   :root {
     --bg-top: #1e1b4b;
     --bg-bottom: #0f172a;
     --text: #e2e8f0;
-    --accent: #4ade80;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -40,12 +39,13 @@
   }
   .hud {
     display: flex;
-    gap: 28px;
+    gap: 26px;
     margin: 6px 0 14px;
-    font-size: 13px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.18em;
     opacity: 0.85;
+    text-align: center;
   }
   .hud span b {
     display: block;
@@ -53,7 +53,10 @@
     font-size: 22px;
     letter-spacing: 0.04em;
     color: #fff;
-    text-align: center;
+  }
+  .hud span b.small {
+    font-size: 15px;
+    padding-top: 4px;
   }
   .board-wrap {
     position: relative;
@@ -115,16 +118,26 @@
   button:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(74, 222, 128, 0.45); }
   button:active { transform: translateY(1px); }
   .hint {
-    margin-top: 12px;
+    margin-top: 10px;
     font-size: 12px;
     letter-spacing: 0.08em;
     opacity: 0.55;
+  }
+  .credit {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    background: linear-gradient(90deg, #facc15, #fb7185, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
   .controls {
     display: none;
     grid-template-columns: repeat(3, 60px);
     gap: 8px;
-    margin-top: 16px;
+    margin-top: 14px;
   }
   .controls button {
     height: 60px;
@@ -153,6 +166,7 @@
 <div class="hud">
   <span>Score<b id="score">0</b></span>
   <span>Best<b id="best">0</b></span>
+  <span>Next<b id="nextFruit" class="small">Banana</b></span>
 </div>
 
 <div class="board-wrap">
@@ -174,6 +188,7 @@
 </div>
 
 <p class="hint">Arrows / WASD to move · Space to pause · Swipe on touch screens</p>
+<div class="credit">MADE BY CODER ROHIT</div>
 
 <script>
 (() => {
@@ -185,6 +200,7 @@
 
   const scoreEl = document.getElementById('score');
   const bestEl = document.getElementById('best');
+  const nextEl = document.getElementById('nextFruit');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayText = document.getElementById('overlayText');
@@ -203,9 +219,210 @@
     ArrowRight: 'right', d: 'right', D: 'right'
   };
 
+  // ---------- Fruit drawing functions (cx, cy = center, r = radius) ----------
+  function drawApple(cx, cy, r) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(244, 63, 94, 0.9)';
+    ctx.shadowBlur = 18;
+    const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+    g.addColorStop(0, '#fda4af');
+    g.addColorStop(0.5, '#f43f5e');
+    g.addColorStop(1, '#9f1239');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.06, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.42, cy - r * 0.25, r * 0.18, r * 0.1, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * 0.8);
+    ctx.quadraticCurveTo(cx + 2, cy - r * 1.2, cx + r * 0.2, cy - r * 1.3);
+    ctx.stroke();
+
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(cx + r * 0.45, cy - r * 1.05, r * 0.36, r * 0.18, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBanana(cx, cy, r) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.5);
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.7)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.0, -r * 0.5);
+    ctx.quadraticCurveTo(0, r * 1.3, r * 1.0, -r * 0.5);
+    ctx.quadraticCurveTo(0, r * 0.6, -r * 1.0, -r * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.stroke();
+
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.arc(-r * 1.0, -r * 0.5, r * 0.1, 0, Math.PI * 2);
+    ctx.arc(r * 1.0, -r * 0.5, r * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGrapes(cx, cy, r) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(168, 85, 247, 0.7)';
+    ctx.shadowBlur = 12;
+
+    ctx.strokeStyle = '#65a30d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * 0.9);
+    ctx.quadraticCurveTo(cx + r * 0.2, cy - r * 1.2, cx + r * 0.5, cy - r * 1.1);
+    ctx.stroke();
+
+    const pts = [[-0.4, -0.5], [0.4, -0.5], [0, -0.1], [-0.4, 0.3], [0.4, 0.3], [0, 0.7]];
+    for (const [px, py] of pts) {
+      const x = cx + px * r;
+      const y = cy + py * r;
+      const rr = r * 0.3;
+      const g = ctx.createRadialGradient(x - rr * 0.3, y - rr * 0.3, rr * 0.1, x, y, rr);
+      g.addColorStop(0, '#e9d5ff');
+      g.addColorStop(0.5, '#a855f7');
+      g.addColorStop(1, '#6b21a8');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, rr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    for (const [px, py] of pts) {
+      ctx.beginPath();
+      ctx.arc(cx + px * r - r * 0.09, cy + py * r - r * 0.09, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawMango(cx, cy, r) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.35);
+    ctx.shadowColor = 'rgba(249, 115, 22, 0.8)';
+    ctx.shadowBlur = 16;
+    const g = ctx.createLinearGradient(-r, -r, r, r);
+    g.addColorStop(0, '#fde047');
+    g.addColorStop(1, '#f97316');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.7, r * 0.95, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.25, -r * 0.35, r * 0.15, r * 0.25, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.25, -r * 0.95, r * 0.35, r * 0.14, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStrawberry(cx, cy, r) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(239, 68, 68, 0.8)';
+    ctx.shadowBlur = 16;
+    const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+    g.addColorStop(0, '#f87171');
+    g.addColorStop(1, '#b91c1c');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + r * 1.0);
+    ctx.quadraticCurveTo(cx - r * 1.1, cy, cx - r * 0.7, cy - r * 0.6);
+    ctx.quadraticCurveTo(cx, cy - r * 0.9, cx + r * 0.7, cy - r * 0.6);
+    ctx.quadraticCurveTo(cx + r * 1.1, cy, cx, cy + r * 1.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#fef08a';
+    const seeds = [[-0.4, -0.1], [0, -0.25], [0.4, -0.1], [-0.25, 0.25], [0.25, 0.25], [0, 0.55]];
+    for (const [sx, sy] of seeds) {
+      ctx.beginPath();
+      ctx.arc(cx + sx * r, cy + sy * r, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.35, cy - r * 0.7, r * 0.35, r * 0.13, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(cx + r * 0.35, cy - r * 0.7, r * 0.35, r * 0.13, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy - r * 0.8, r * 0.2, r * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawOrange(cx, cy, r) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(234, 88, 12, 0.8)';
+    ctx.shadowBlur = 16;
+    const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+    g.addColorStop(0, '#fed7aa');
+    g.addColorStop(0.5, '#fb923c');
+    g.addColorStop(1, '#ea580c');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(154, 52, 18, 0.25)';
+    const dimples = [[-0.3, -0.3], [0.3, -0.2], [0, 0.3], [-0.4, 0.2], [0.35, 0.35]];
+    for (const [dx, dy] of dimples) {
+      ctx.beginPath();
+      ctx.arc(cx + dx * r, cy + dy * r, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.42, cy - r * 0.3, r * 0.16, r * 0.09, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.ellipse(cx + r * 0.35, cy - r * 0.95, r * 0.3, r * 0.13, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Fruit order: apple -> banana -> grapes -> mango -> strawberry -> orange -> repeat
+  const FRUITS = [
+    { name: 'Apple', draw: drawApple },
+    { name: 'Banana', draw: drawBanana },
+    { name: 'Grapes', draw: drawGrapes },
+    { name: 'Mango', draw: drawMango },
+    { name: 'Strawberry', draw: drawStrawberry },
+    { name: 'Orange', draw: drawOrange }
+  ];
+
   let best = 0;
   try { best = Number(localStorage.getItem('snakeBiteBest')) || 0; } catch (e) {}
-  bestEl.textContent = best;
 
   let snake, dir, queue, apple, score, speed, particles;
   let state = 'ready'; // ready | playing | paused | over
@@ -221,16 +438,16 @@
     dir = DIRS.right;
     queue = [];
     score = 0;
-    speed = 140;
+    speed = 200;
     particles = [];
-    apple = spawnApple();
+    apple = spawnApple(0);
     updateHud();
   }
 
-  function spawnApple() {
+  function spawnApple(type) {
     let p;
     do {
-      p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+      p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS), type: type };
     } while (snake.some(s => s.x === p.x && s.y === p.y));
     return p;
   }
@@ -238,6 +455,7 @@
   function updateHud() {
     scoreEl.textContent = score;
     bestEl.textContent = best;
+    nextEl.textContent = FRUITS[(apple.type + 1) % FRUITS.length].name;
   }
 
   function setDir(name) {
@@ -286,10 +504,10 @@
       try { localStorage.setItem('snakeBiteBest', String(best)); } catch (e) {}
     }
     updateHud();
-    showOverlay('Game Over', `You scored ${score} 🍎`, 'Play Again');
+    showOverlay('Game Over', `You scored ${score} points`, 'Play Again');
   }
 
-  function burst(x, y) {
+  function burst(x, y, color) {
     const cx = (x + 0.5) * CELL;
     const cy = (y + 0.5) * CELL;
     for (let i = 0; i < 16; i++) {
@@ -299,10 +517,12 @@
         vx: (Math.random() - 0.5) * 5,
         vy: (Math.random() - 0.5) * 5,
         life: 1,
-        color: Math.random() < 0.5 ? '#fb7185' : '#fde047'
+        color: Math.random() < 0.5 ? color : '#ffffff'
       });
     }
   }
+
+  const BURST_COLORS = ['#f43f5e', '#facc15', '#a855f7', '#fb923c', '#ef4444', '#f97316'];
 
   function step() {
     if (queue.length) dir = queue.shift();
@@ -325,9 +545,9 @@
 
     if (eating) {
       score++;
-      burst(apple.x, apple.y);
-      apple = spawnApple();
-      speed = Math.max(60, 140 - score * 4);
+      burst(apple.x, apple.y, BURST_COLORS[apple.type]);
+      apple = spawnApple((apple.type + 1) % FRUITS.length);
+      speed = Math.max(90, 200 - score * 3);
       updateHud();
     } else {
       snake.pop();
@@ -363,45 +583,12 @@
     ctx.stroke();
   }
 
-  function drawApple(now) {
+  function drawFruit(now) {
     const pulse = 1 + Math.sin(now / 240) * 0.05;
     const cx = (apple.x + 0.5) * CELL;
-    const cy = (apple.y + 0.5) * CELL + CELL * 0.06;
+    const cy = (apple.y + 0.5) * CELL;
     const r = CELL * 0.36 * pulse;
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(244, 63, 94, 0.9)';
-    ctx.shadowBlur = 18;
-    const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
-    grad.addColorStop(0, '#fda4af');
-    grad.addColorStop(0.5, '#f43f5e');
-    grad.addColorStop(1, '#9f1239');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    // shine
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.beginPath();
-    ctx.ellipse(cx - r * 0.42, cy - r * 0.32, r * 0.18, r * 0.1, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // stem
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r * 0.85);
-    ctx.quadraticCurveTo(cx + 2, cy - r * 1.25, cx + r * 0.2, cy - r * 1.35);
-    ctx.stroke();
-
-    // leaf
-    ctx.fillStyle = '#4ade80';
-    ctx.beginPath();
-    ctx.ellipse(cx + r * 0.45, cy - r * 1.1, r * 0.36, r * 0.18, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    FRUITS[apple.type].draw(cx, cy, r);
   }
 
   function drawSnake() {
@@ -477,7 +664,7 @@
 
   function render(now) {
     drawBackground();
-    drawApple(now);
+    drawFruit(now);
     drawSnake();
     drawParticles();
   }
@@ -554,7 +741,7 @@
   // Init
   reset();
   state = 'ready';
-  showOverlay('Snake Bite', 'Arrows or WASD to move. Swipe on touch screens. Eat apples, avoid walls and yourself.', 'Start');
+  showOverlay('Snake Bite', 'Eat the fruits in order: Apple, Banana, Grapes, Mango, Strawberry, Orange. Avoid walls and yourself.', 'Start');
   requestAnimationFrame(loop);
 })();
 </script>
